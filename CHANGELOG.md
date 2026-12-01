@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0
+- Grid import and grid export can come from two separate sensors, for a house whose phases are not netted and that
+  takes from and gives to the grid at once. The house counts import less export; the card lists both. Without them
+  everything works as before, the settings you have stay as they are.
+- Needs plugin API 0.26 (Tessera firmware from that API on) for the extra settings.
+
 ## 2.2.0
 - The tile's battery line starts with a battery icon that shows the charge in steps of ten (and a plug while it
   charges) instead of the word "Battery", so it is shorter: "64 % · charging 450 W".

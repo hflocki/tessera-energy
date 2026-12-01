@@ -1,9 +1,9 @@
 # Electricity at home with solar: what the solar panels make, what the house uses, what comes from the grid or goes
 # back to it, and the day so far. Every field is explained in docs/MANIFEST.md of tessera-plugins.
 id: energy_flow
-version: 2.2.0
+version: 2.3.0
 # 0.9: Tone, ui::set_fill and one-line labels; 0.10: ui::text; 0.15: a tile's options of kind entity.
-api: "0.15"
+api: "0.26"
 icon: solar-power
 maintainer: hflocki
 license: MIT
@@ -28,6 +28,10 @@ tiles:
       - { id: grid, kind: entity, domains: [sensor], attributes: [unit_of_measurement], label: opt_grid,
           hint: opt_grid_hint }
       - { id: invert, kind: toggle, default: false, label: invert, hint: invert_hint }
+      - { id: grid_import, kind: entity, domains: [sensor], attributes: [unit_of_measurement], label: opt_grid_import,
+          hint: opt_grid_import_hint }
+      - { id: grid_export, kind: entity, domains: [sensor], attributes: [unit_of_measurement], label: opt_grid_export,
+          hint: opt_grid_export_hint }
       - { id: pv, kind: entity, domains: [sensor], attributes: [unit_of_measurement], label: opt_pv, hint: opt_pv_hint }
       - { id: home, kind: entity, domains: [sensor], attributes: [unit_of_measurement], label: opt_home,
           hint: opt_home_hint }

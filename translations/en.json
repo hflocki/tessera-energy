@@ -63,6 +63,10 @@
     "battery_invert": "Invert the battery",
     "battery_invert_hint": "For a battery sensor that counts charging as positive.",
     "opt_battery_soc": "Battery charge",
-    "opt_battery_soc_hint": "The battery's state of charge in %. May stay empty."
+    "opt_battery_soc_hint": "The battery's state of charge in %. May stay empty.",
+    "opt_grid_import": "Grid import",
+    "opt_grid_import_hint": "Only if your meter has separate sensors: power from the grid now, in W or kW. Takes the place of Grid power; may stay empty.",
+    "opt_grid_export": "Grid export",
+    "opt_grid_export_hint": "Only if your meter has separate sensors: power to the grid now, in W or kW. May stay empty."
   }
 }

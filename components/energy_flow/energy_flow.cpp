@@ -59,7 +59,7 @@ static void inside(lv_obj_t *circle, lv_obj_t *label, int w, int h, int dy = 0) 
 
 // The option ids, in the order of enum Source.
 static const char *const KEYS[SOURCES] = {"grid", "pv", "home", "pv_today", "coverage", "forecast", "grid_today",
-                                          "battery", "battery_soc"};
+                                          "battery", "battery_soc", "grid_import", "grid_export"};
 
 // A number of a state as Home Assistant sends it; NAN for "unknown", "unavailable" or anything else that is no number.
 static float number(const char *state) {
@@ -99,6 +99,8 @@ Values EnergyFlow::parse(JsonObjectConst data) {
     const char *unit = e["attributes"]["unit_of_measurement"] | "";
     switch (i) {
       case S_GRID:
+      case S_GRID_IMPORT:
+      case S_GRID_EXPORT:
         out.grid_chosen = true;
         out.grid_energy = energy_unit(unit);
         out.value[i] = watts(v, unit);
@@ -121,10 +123,20 @@ Values EnergyFlow::parse(JsonObjectConst data) {
 
 Reading EnergyFlow::read(const Values &v, bool invert, bool battery_invert) {
   Reading r;
-  r.grid = v.value[S_GRID];
+  // Two sensors, one for import and one for export, take the place of the single grid sensor: on a house where
+  // phases are not netted both can flow at once. The grid is then what comes in less what goes out.
+  const float in = v.value[S_GRID_IMPORT], out = v.value[S_GRID_EXPORT];
+  r.split = !std::isnan(in) || !std::isnan(out);
+  if (r.split) {
+    r.grid_in = std::isnan(in) ? 0.0f : std::max(0.0f, in);
+    r.grid_out = std::isnan(out) ? 0.0f : std::max(0.0f, out);
+    r.grid = r.grid_in - r.grid_out;
+  } else {
+    r.grid = v.value[S_GRID];
+    if (!std::isnan(r.grid) && invert) r.grid = -r.grid;
+  }
   r.have_grid = !std::isnan(r.grid);
   r.note = r.have_grid ? nullptr : !v.grid_chosen ? "choose" : v.grid_energy ? "not_power" : "no_value";
-  if (r.have_grid && invert) r.grid = -r.grid;
   r.pv = v.value[S_PV];
   if (!std::isnan(r.pv)) r.pv = std::max(0.0f, r.pv);
   r.battery = v.value[S_BATTERY];
@@ -687,7 +699,7 @@ class DetailsCard : public tessera::Card {
   // The lines: the sun down and to the grid, the sun down and to the house, the grid to the house.
   enum { SUN_DOWN_G, SUN_TO_GRID, SUN_DOWN_H, SUN_TO_HOME, GRID_HOME, LINES };
   enum { DOT_SUN_GRID, DOT_SUN_HOME, DOT_GRID_HOME, DOTS };
-  static constexpr int MAX_ROWS = 9;
+  static constexpr int MAX_ROWS = 10;
 
   void layout_diagram() {
     const int r = dia_ / 2;
@@ -810,10 +822,16 @@ class DetailsCard : public tessera::Card {
     };
     Item items[MAX_ROWS];
     int n = 0;
-    if (r.have_grid) {
+    if (r.have_grid && r.split) {
+      // Both directions, each on its own row.
+      items[n++] = {ICON_GRID, IMPORT, plugin_->text("import"), plugin_->power_text(r.grid_in)};
+      items[n++] = {ICON_GRID, EXPORT, plugin_->text("export"), plugin_->power_text(r.grid_out)};
+    } else if (r.have_grid) {
       const bool exporting = r.grid < -FLOWING;
       items[n++] = {ICON_GRID, exporting ? EXPORT : IMPORT, plugin_->text(exporting ? "export" : "import"),
                     plugin_->power_text(r.grid)};
+    }
+    if (r.have_grid) {
       if (!std::isnan(r.pv)) items[n++] = {ICON_SOLAR, SOLAR, plugin_->text("row_pv"), plugin_->power_text(r.pv)};
       items[n++] = {ICON_HOME, theme::ACCENT, plugin_->text("row_home"), plugin_->power_text(r.home)};
       if (!std::isnan(r.battery)) {

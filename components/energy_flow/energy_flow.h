@@ -8,14 +8,15 @@
 namespace esphome::energy_flow {
 
 // The sensors a tile reads: its options of kind entity, which the app sends under `entities` with these ids.
-enum Source : uint8_t { S_GRID, S_PV, S_HOME, S_PV_TODAY, S_COVERAGE, S_FORECAST, S_GRID_TODAY, S_BATTERY, S_BATTERY_SOC, SOURCES };
+enum Source : uint8_t { S_GRID, S_PV, S_HOME, S_PV_TODAY, S_COVERAGE, S_FORECAST, S_GRID_TODAY, S_BATTERY, S_BATTERY_SOC, S_GRID_IMPORT,
+                        S_GRID_EXPORT, SOURCES };
 
 // What the app sent, each value in its own unit already turned into W (power), kWh (energy) or % (coverage, charge); NAN for
 // a sensor that is not chosen or has no number.
 struct Values {
   bool grid_chosen = false;  // a grid sensor is chosen in the tile's settings
   bool grid_energy = false;  // ... but it counts energy (Wh, kWh), not power
-  float value[SOURCES] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN};
+  float value[SOURCES] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN};
 };
 
 // What the tile and the card show, worked out from the values. Power in W, energy in kWh; NAN for not known.
@@ -29,6 +30,8 @@ struct Reading {
   float pv_today = NAN, forecast = NAN, grid_today = NAN;
   float battery = NAN;         // + the battery gives (discharges), - it takes (charges)
   float soc = NAN;             // the battery's charge, 0 to 100
+  bool split = false;          // import and export come from two sensors, both may flow at once
+  float grid_in = NAN, grid_out = NAN;  // with `split`: what comes from and goes to the grid, both >= 0
 };
 
 // The plugin: a tile ("flow") and a card ("details").

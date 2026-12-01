@@ -18,6 +18,10 @@ tiles:
                battery_soc: sensor.battery_soc, pv_today: sensor.pv_today, grid_today: sensor.grid_today }
     sizes: [2x4, 3x2, 2x1]
   - tile: flow
+    name: Split grid
+    options: { grid_import: sensor.grid_import, grid_export: sensor.grid_export, pv: sensor.pv_power }
+    sizes: [3x2, 2x1]
+  - tile: flow
     name: Grid only
     options: { grid: sensor.grid_power_kw }
     sizes: [2x1, 1x1]
@@ -37,6 +41,8 @@ states:
   sensor.grid_power_kw: { state: "0.62", attributes: { unit_of_measurement: kW } }
   sensor.pv_power_low: { state: "180", attributes: { unit_of_measurement: W } }
   sensor.house_power: { state: "800", attributes: { unit_of_measurement: W } }
+  sensor.grid_import: { state: "820", attributes: { unit_of_measurement: W } }
+  sensor.grid_export: { state: "1.4", attributes: { unit_of_measurement: kW } }
   sensor.battery_power: { state: "-450", attributes: { unit_of_measurement: W } }
   sensor.battery_soc: { state: "64", attributes: { unit_of_measurement: "%" } }
   sensor.coverage: { state: "23", attributes: { unit_of_measurement: "%" } }

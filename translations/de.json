@@ -63,6 +63,10 @@
     "battery_invert": "Akku umkehren",
     "battery_invert_hint": "Für einen Akku-Sensor, der Laden als positiv zählt.",
     "opt_battery_soc": "Akkustand",
-    "opt_battery_soc_hint": "Der Ladestand des Akkus in %. Darf leer bleiben."
+    "opt_battery_soc_hint": "Der Ladestand des Akkus in %. Darf leer bleiben.",
+    "opt_grid_import": "Netzbezug",
+    "opt_grid_import_hint": "Nur wenn dein Zähler getrennte Sensoren hat: Leistung aus dem Netz jetzt, in W oder kW. Ersetzt die Netzleistung; darf leer bleiben.",
+    "opt_grid_export": "Einspeisung",
+    "opt_grid_export_hint": "Nur wenn dein Zähler getrennte Sensoren hat: Leistung ins Netz jetzt, in W oder kW. Darf leer bleiben."
   }
 }

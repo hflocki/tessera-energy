@@ -28,6 +28,8 @@ a row of its own (grid, solar, house, coverage, solar today, forecast with how m
    - **Solar coverage**: a sensor in % if you have one; without it the share is worked out from solar and the house.
    - **Solar today**, **Grid today**: today's energy in kWh, for the day so far.
    - **Forecast today**: today's solar forecast in kWh (Forecast.Solar, Solcast).
+   - **Grid import** and **Grid export**: only for a meter with two separate sensors (for example a three-phase house
+     where one phase exports while the others import). When set they take the place of **Grid power**.
    - **Battery power**: the battery's power now in W or kW, positive while it discharges, negative while it charges.
      Turn on **Invert the battery** if your sensor counts charging as positive.
    - **Battery charge**: the battery's state of charge in %.
