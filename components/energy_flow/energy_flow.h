@@ -8,14 +8,14 @@
 namespace esphome::energy_flow {
 
 // The sensors a tile reads: its options of kind entity, which the app sends under `entities` with these ids.
-enum Source : uint8_t { S_GRID, S_PV, S_HOME, S_PV_TODAY, S_COVERAGE, S_FORECAST, S_GRID_TODAY, SOURCES };
+enum Source : uint8_t { S_GRID, S_PV, S_HOME, S_PV_TODAY, S_COVERAGE, S_FORECAST, S_GRID_TODAY, S_BATTERY, S_BATTERY_SOC, SOURCES };
 
-// What the app sent, each value in its own unit already turned into W (power), kWh (energy) or % (coverage); NAN for
+// What the app sent, each value in its own unit already turned into W (power), kWh (energy) or % (coverage, charge); NAN for
 // a sensor that is not chosen or has no number.
 struct Values {
   bool grid_chosen = false;  // a grid sensor is chosen in the tile's settings
   bool grid_energy = false;  // ... but it counts energy (Wh, kWh), not power
-  float value[SOURCES] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN};
+  float value[SOURCES] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN};
 };
 
 // What the tile and the card show, worked out from the values. Power in W, energy in kWh; NAN for not known.
@@ -27,6 +27,8 @@ struct Reading {
   float home = NAN;            // what the house uses now: its own sensor, else grid + pv
   float coverage = NAN;        // the share of the house's use the panels cover now, 0 to 100
   float pv_today = NAN, forecast = NAN, grid_today = NAN;
+  float battery = NAN;         // + the battery gives (discharges), - it takes (charges)
+  float soc = NAN;             // the battery's charge, 0 to 100
 };
 
 // The plugin: a tile ("flow") and a card ("details").
@@ -37,8 +39,9 @@ class EnergyFlow : public Component, public tessera::Plugin {
 
   // The values of a tile's data (a tile's or its card's on_state).
   static Values parse(JsonObjectConst data);
-  // Everything at once; `invert` for a meter that counts what goes to the grid as positive.
-  static Reading read(const Values &v, bool invert);
+  // Everything at once; `invert` for a meter that counts what goes to the grid as positive, `battery_invert` for a
+  // battery sensor that counts charging as positive.
+  static Reading read(const Values &v, bool invert, bool battery_invert = false);
 
   // "352 W", "1,24 kW", "3,4 kWh" in the screen's decimal sign.
   std::string power_text(float watts) const;
@@ -47,6 +50,7 @@ class EnergyFlow : public Component, public tessera::Plugin {
   // What the tile tapped last had, for the card it opens.
   mutable Values card_values;
   mutable bool card_invert = false;
+  mutable bool card_battery_invert = false;
 };
 
 }  // namespace esphome::energy_flow

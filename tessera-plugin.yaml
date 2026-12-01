@@ -1,7 +1,7 @@
 # Electricity at home with solar: what the solar panels make, what the house uses, what comes from the grid or goes
 # back to it, and the day so far. Every field is explained in docs/MANIFEST.md of tessera-plugins.
 id: energy_flow
-version: 2.0.0
+version: 2.1.0
 # 0.9: Tone, ui::set_fill and one-line labels; 0.10: ui::text; 0.15: a tile's options of kind entity.
 api: "0.15"
 icon: solar-power
@@ -18,9 +18,9 @@ tiles:
   - id: flow
     name: tile_name
     icon: solar-power
-    sizes: { min: 1x1, max: 6x3 }
-    # Three circles with icons, six labels, two arrows, the share bar and a line of the day.
-    memory: 1400
+    sizes: { min: 1x1, max: 6x4 }
+    # Three circles with icons, six labels, two arrows, the battery line, the share bar and a line of the day.
+    memory: 1500
     example: tile_example
     # The sensors, chosen per tile: the grid's power is the one that matters, every other may stay empty. The app
     # sends their states with the tile's data, and another choice needs no build.
@@ -39,6 +39,11 @@ tiles:
           hint: opt_grid_today_hint }
       - { id: forecast, kind: entity, domains: [sensor], attributes: [unit_of_measurement], label: opt_forecast,
           hint: opt_forecast_hint }
+      - { id: battery, kind: entity, domains: [sensor], attributes: [unit_of_measurement], label: opt_battery,
+          hint: opt_battery_hint }
+      - { id: battery_invert, kind: toggle, default: false, label: battery_invert, hint: battery_invert_hint }
+      - { id: battery_soc, kind: entity, domains: [sensor], attributes: [unit_of_measurement], label: opt_battery_soc,
+          hint: opt_battery_soc_hint }
       - { id: today, kind: toggle, default: true, label: today, hint: today_hint }
 
 cards:

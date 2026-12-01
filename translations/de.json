@@ -24,7 +24,15 @@
     "row_forecast": "Prognose heute",
     "row_grid_today": "Netzbezug heute",
     "no_value": "Kein Wert vom Netz-Sensor",
-    "not_power": "Netz-Sensor zählt kWh: einen in W wählen"
+    "not_power": "Netz-Sensor zählt kWh: einen in W wählen",
+    "battery": "Akku",
+    "bat_out": "gibt {v}",
+    "bat_in": "lädt {v}",
+    "bat_idle": "Ruhe",
+    "row_battery": "Akku",
+    "row_bat_out": "Akku gibt ab",
+    "row_bat_in": "Akku lädt",
+    "row_soc": "Akkustand"
   },
   "app": {
     "name": "Energiefluss",
@@ -49,6 +57,12 @@
     "opt_grid_today": "Netzbezug heute",
     "opt_grid_today_hint": "Heute aus dem Netz bezogene Energie in kWh. Darf leer bleiben.",
     "opt_forecast": "Prognose heute",
-    "opt_forecast_hint": "Solarprognose für heute in kWh, z. B. von Forecast.Solar. Darf leer bleiben."
+    "opt_forecast_hint": "Solarprognose für heute in kWh, z. B. von Forecast.Solar. Darf leer bleiben.",
+    "opt_battery": "Akku-Leistung",
+    "opt_battery_hint": "Die Leistung des Akkus jetzt in W oder kW: positiv beim Entladen, negativ beim Laden. Darf leer bleiben.",
+    "battery_invert": "Akku umkehren",
+    "battery_invert_hint": "Für einen Akku-Sensor, der Laden als positiv zählt.",
+    "opt_battery_soc": "Akkustand",
+    "opt_battery_soc_hint": "Der Ladestand des Akkus in %. Darf leer bleiben."
   }
 }

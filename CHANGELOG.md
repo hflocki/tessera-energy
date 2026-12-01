@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+- A battery: its power and its charge can be chosen in the tile's settings. The tile shows a line such as
+  "Battery 64 % · charging 450 W", the card a row for each. Without a house sensor the house counts what the battery
+  gives or takes. "Invert the battery" for a sensor that counts charging as positive.
+- The tile may be up to 4 rows high (such as 2x4).
+
 ## 2.0.0
 - The sensors are chosen in the tile's settings instead of when building, and every one but the grid's power may stay
   empty. Another choice shows at once, without a new build. After the update, choose them again on each tile.

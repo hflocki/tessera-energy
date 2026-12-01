@@ -24,7 +24,15 @@
     "row_forecast": "Forecast today",
     "row_grid_today": "From the grid today",
     "no_value": "No value from the grid sensor",
-    "not_power": "Grid sensor counts kWh: choose one in W"
+    "not_power": "Grid sensor counts kWh: choose one in W",
+    "battery": "Battery",
+    "bat_out": "gives {v}",
+    "bat_in": "charging {v}",
+    "bat_idle": "idle",
+    "row_battery": "Battery",
+    "row_bat_out": "Battery gives",
+    "row_bat_in": "Battery charging",
+    "row_soc": "Battery charge"
   },
   "app": {
     "name": "Energy flow",
@@ -49,6 +57,12 @@
     "opt_grid_today": "Grid today",
     "opt_grid_today_hint": "Today's energy from the grid in kWh. May stay empty.",
     "opt_forecast": "Forecast today",
-    "opt_forecast_hint": "Today's solar forecast in kWh, such as Forecast.Solar's. May stay empty."
+    "opt_forecast_hint": "Today's solar forecast in kWh, such as Forecast.Solar's. May stay empty.",
+    "opt_battery": "Battery power",
+    "opt_battery_hint": "The battery's power now in W or kW: positive while it discharges, negative while it charges. May stay empty.",
+    "battery_invert": "Invert the battery",
+    "battery_invert_hint": "For a battery sensor that counts charging as positive.",
+    "opt_battery_soc": "Battery charge",
+    "opt_battery_soc_hint": "The battery's state of charge in %. May stay empty."
   }
 }

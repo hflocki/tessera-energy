@@ -28,13 +28,18 @@ a row of its own (grid, solar, house, coverage, solar today, forecast with how m
    - **Solar coverage**: a sensor in % if you have one; without it the share is worked out from solar and the house.
    - **Solar today**, **Grid today**: today's energy in kWh, for the day so far.
    - **Forecast today**: today's solar forecast in kWh (Forecast.Solar, Solcast).
+   - **Battery power**: the battery's power now in W or kW, positive while it discharges, negative while it charges.
+     Turn on **Invert the battery** if your sensor counts charging as positive.
+   - **Battery charge**: the battery's state of charge in %.
 
    Leave empty what you do not have. Another choice needs no new build: the tile shows it at once.
 
 ## Good to know
 
-- Without a **House power** sensor the house's use is grid + solar, so a battery is not part of it. With one (most
-  inverters with a battery have such a sensor) the house and the solar coverage count the battery too.
+- Without a **House power** sensor the house's use is grid + solar + battery (what the battery gives, less what it
+  takes). With one, that sensor's value is used as it is.
+- With a battery the tile shows a line such as "Battery 64 % · charging 450 W" where there is room; a tall tile
+  (such as 2x4) has room for everything.
 - W and kW, Wh and kWh are both understood: the plugin reads each sensor's unit.
 - From 2.0.0 the sensors are chosen per tile, not under **When building**: after the update, choose them again in
   the tile's settings.
