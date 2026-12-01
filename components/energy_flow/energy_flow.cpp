@@ -699,9 +699,9 @@ class DetailsCard : public tessera::Card {
       show(n.extra, show_extra_);
       // The sun's name above it, the others' below.
       const int ny = i == SUN ? n.cy - r - label_h_ - ui::px(4) : n.cy + r + ui::px(4);
-      // The name a little wider than its circle, but inside the card at the edges.
-      const int name_w = dia_ + ui::px(40);
-      place(n.name, std::max(0, std::min(n.cx - name_w / 2, width_ - name_w)), std::max(0, ny), name_w, label_h_);
+      // The name a little wider than its circle, but inside the diagram, so it never reaches into the list.
+      const int name_w = std::min(dia_ + ui::px(40), diagram_w_);
+      place(n.name, std::max(0, std::min(n.cx - name_w / 2, diagram_w_ - name_w)), std::max(0, ny), name_w, label_h_);
     }
     // Lines as in Home Assistant's card: two from the bottom of the sun, one bending left to the grid, one right to
     // the house, a little above the middle of the lower circles; the grid's line to the house a little below it.
@@ -826,6 +826,13 @@ class DetailsCard : public tessera::Card {
       rows_shown_ = n;
       for (int i = 0; i < MAX_ROWS; ++i) {
         Row &row = rows_[i];
+        // Rows not in use are hidden and stay inside the card, so nothing lies below its edge.
+        const bool used = i < n;
+        for (lv_obj_t *o : {row.icon, row.name, row.value}) show(o, used);
+        if (!used) {
+          for (lv_obj_t *o : {row.icon, row.name, row.value, row.rule}) place(o, list_x_, 0, 1, 1);
+          continue;
+        }
         const int y = top + i * row_h;
         ui::set_font(row.name, name_font);
         place(row.icon, list_x_, y + (row_h - ih) / 2, ih, ih);

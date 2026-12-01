@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1
+- On small screens the card keeps every part inside it: rows not in use are hidden, and the names under the
+  circles stay inside the diagram instead of reaching into the list.
+
 ## 2.1.0
 - A battery: its power and its charge can be chosen in the tile's settings. The tile shows a line such as
   "Battery 64 % · charging 450 W", the card a row for each. Without a house sensor the house counts what the battery
