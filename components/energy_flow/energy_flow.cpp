@@ -699,9 +699,13 @@ class DetailsCard : public tessera::Card {
       show(n.extra, show_extra_);
       // The sun's name above it, the others' below.
       const int ny = i == SUN ? n.cy - r - label_h_ - ui::px(4) : n.cy + r + ui::px(4);
-      // The name a little wider than its circle, but inside the diagram, so it never reaches into the list.
-      const int name_w = std::min(dia_ + ui::px(40), diagram_w_);
-      place(n.name, std::max(0, std::min(n.cx - name_w / 2, diagram_w_ - name_w)), std::max(0, ny), name_w, label_h_);
+      // The name a little wider than its circle, but inside its own share of the diagram: the sun's the whole width,
+      // the grid's the left half and the house's the right half, so the two names below never meet or reach into
+      // the list. A name too long for that ends in dots.
+      const int lo = i == HOME ? diagram_w_ / 2 : 0, hi = i == GRID ? diagram_w_ / 2 : diagram_w_;
+      const int name_w = std::max(1, std::min(dia_ + ui::px(40), hi - lo));
+      lv_label_set_long_mode(n.name, LV_LABEL_LONG_MODE_DOTS);
+      place(n.name, std::max(lo, std::min(n.cx - name_w / 2, hi - name_w)), std::max(0, ny), name_w, label_h_);
     }
     // Lines as in Home Assistant's card: two from the bottom of the sun, one bending left to the grid, one right to
     // the house, a little above the middle of the lower circles; the grid's line to the house a little below it.

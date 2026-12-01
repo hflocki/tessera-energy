@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.1.2
+- On a narrow card the names under the grid and the house each keep to their half and no longer overlap.
+
 ## 2.1.1
 - On small screens the card keeps every part inside it: rows not in use are hidden, and the names under the
   circles stay inside the diagram instead of reaching into the list.
