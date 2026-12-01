@@ -242,6 +242,7 @@ class FlowView {
     lv_obj_set_style_text_align(share_right_, LV_TEXT_ALIGN_RIGHT, 0);
     day_ = ui::label(parent, Font::BODY, theme::INK_SOFT);
     battery_ = ui::label(parent, Font::BODY, theme::INK_SOFT);
+    bat_icon_ = ui::label(parent, Font::ICON_SMALL, theme::MUTED);
     fc_track_ = ui::block(parent, theme::TRACK);
     fc_fill_ = ui::block(parent, SOLAR);
     fc_label_ = ui::label(parent, Font::BODY, theme::MUTED);
@@ -250,7 +251,7 @@ class FlowView {
     // Nothing shows until the first paint has placed it.
     for (Block &b : blocks_) hide_block(b);
     for (lv_obj_t *o : {arrows_[0], arrows_[1], share_track_, share_sun_, share_grid_, share_left_, share_right_, day_,
-                        battery_, fc_track_, fc_fill_, fc_label_})
+                        battery_, bat_icon_, fc_track_, fc_fill_, fc_label_})
       show(o, false);
   }
 
@@ -258,7 +259,7 @@ class FlowView {
     if (!r.have_grid) {
       for (Block &b : blocks_) hide_block(b);
       for (lv_obj_t *o : {arrows_[0], arrows_[1], share_track_, share_sun_, share_grid_, share_left_, share_right_, day_,
-                          battery_, fc_track_, fc_fill_, fc_label_})
+                          battery_, bat_icon_, fc_track_, fc_fill_, fc_label_})
         show(o, false);
       show(note_, true);
       ui::set_text(note_, plugin_->text(r.note));
@@ -297,10 +298,14 @@ class FlowView {
 
     paint_blocks(r, has_pv);
     show(battery_, parts & 16);
+    show(bat_icon_, parts & 16);
     ui::set_text(battery_, parts & 16 ? battery : "");
+    ui::set_text(bat_icon_, parts & 16 ? ui::icon(battery_icon(r)) : "");
     if (parts & 16) {
       if (r.battery > FLOWING) set_readable(battery_, Tone::NORMAL, BATTERY);
       else ui::set_color(battery_, theme::INK_SOFT);
+      if (r.battery < -FLOWING) set_readable(bat_icon_, Tone::NORMAL, BATTERY);
+      else ui::set_color(bat_icon_, theme::MUTED);
     }
     paint_share(r, parts & 1);
     show(day_, parts & 2);
@@ -363,7 +368,10 @@ class FlowView {
     }
     if (parts & 16) {
       y += gap_;
-      place(battery_, 0, y, width_, body_h_);
+      // The battery's icon in front, the text beside it.
+      const int iw = ui::line_height(Font::ICON_SMALL);
+      place(bat_icon_, 0, y + (body_h_ - iw) / 2, iw, iw);
+      place(battery_, iw + ui::px(4), y, std::max(1, width_ - iw - ui::px(4)), body_h_);
       y += body_h_;
     }
     if (parts & 1) {
@@ -497,17 +505,28 @@ class FlowView {
     ui::set_color(fc_label_, theme::MUTED);
   }
 
-  // "Battery 80 % · charging 1,20 kW"; only what is known, empty without a battery sensor.
+  // "80 % · charging 1,20 kW" beside the battery's icon; only what is known, empty without a battery sensor.
   std::string battery_text(const Reading &r) const {
     const bool has_power = !std::isnan(r.battery), has_soc = !std::isnan(r.soc);
     if (!has_power && !has_soc) return "";
-    std::string out = plugin_->text("battery");
-    if (has_soc) out += " " + tessera::format(plugin_->text("percent"), percent(r.soc));
+    std::string out;
+    if (has_soc) out = tessera::format(plugin_->text("percent"), percent(r.soc));
     if (has_power) {
       const char *key = r.battery > FLOWING ? "bat_out" : r.battery < -FLOWING ? "bat_in" : "bat_idle";
-      out += (has_soc ? " · " : " ") + tessera::fill(plugin_->text(key), "v", plugin_->power_text(r.battery));
+      if (!out.empty()) out += " · ";
+      out += tessera::fill(plugin_->text(key), "v", plugin_->power_text(std::fabs(r.battery)));
     }
     return out;
+  }
+
+  // The battery as it is: charging, or filled in steps of ten by its charge.
+  static uint32_t battery_icon(const Reading &r) {
+    if (!std::isnan(r.battery) && r.battery < -FLOWING) return 0xF0084;  // battery-charging
+    if (std::isnan(r.soc)) return 0xF0079;                                // battery
+    const int step = static_cast<int>(r.soc + 5.0f) / 10;                 // 0..10
+    if (step >= 10) return 0xF0079;                                       // battery (full)
+    if (step <= 0) return 0xF008E;                                        // battery-outline
+    return 0xF007A + (step - 1);                                          // battery-10 .. battery-90
   }
 
   // "Today: solar 3,4 kWh · from the grid 5,2 kWh"; only what is known. Without a forecast bar the sun's day is here.
@@ -531,7 +550,7 @@ class FlowView {
   Block blocks_[3];
   lv_obj_t *arrows_[2]{};
   lv_obj_t *share_track_{}, *share_sun_{}, *share_grid_{}, *share_left_{}, *share_right_{};
-  lv_obj_t *day_{}, *battery_{}, *fc_track_{}, *fc_fill_{}, *fc_label_{}, *note_{};
+  lv_obj_t *day_{}, *battery_{}, *bat_icon_{}, *fc_track_{}, *fc_fill_{}, *fc_label_{}, *note_{};
 };
 
 // ---- The tile ----------------------------------------------------------------------------------------

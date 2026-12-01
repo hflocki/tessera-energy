@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.0
+- The tile's battery line starts with a battery icon that shows the charge in steps of ten (and a plug while it
+  charges) instead of the word "Battery", so it is shorter: "64 % · charging 450 W".
+
 ## 2.1.2
 - On a narrow card the names under the grid and the house each keep to their half and no longer overlap.
 

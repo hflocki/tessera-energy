@@ -38,7 +38,7 @@ a row of its own (grid, solar, house, coverage, solar today, forecast with how m
 
 - Without a **House power** sensor the house's use is grid + solar + battery (what the battery gives, less what it
   takes). With one, that sensor's value is used as it is.
-- With a battery the tile shows a line such as "Battery 64 % · charging 450 W" where there is room; a tall tile
+- With a battery the tile shows a battery icon and a line such as "64 % · charging 450 W" where there is room; a tall tile
   (such as 2x4) has room for everything.
 - W and kW, Wh and kWh are both understood: the plugin reads each sensor's unit.
 - From 2.0.0 the sensors are chosen per tile, not under **When building**: after the update, choose them again in
