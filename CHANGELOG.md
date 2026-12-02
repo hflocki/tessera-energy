@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.1
+- The tile's row uses its width better: without a solar value there is no empty column, the others share the width;
+  each icon with its value sits in the middle of its column and the arrows halfway between.
+- The values are larger where the tile has the room, so they stand out from their names.
+- The bar has one caption: the solar share while the sun covers something, else the grid's.
+
 ## 2.4.0
 - Where the tile is wide enough the battery is a fourth column beside solar, house and grid: its icon shows the
   charge, above the power "25 % · discharging" and "423 W". Narrower tiles keep the battery line.

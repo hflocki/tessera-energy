@@ -217,7 +217,13 @@ class FlowView {
     height_ = height;
     today_ = today;
     label_h_ = ui::line_height(Font::BODY);
+    // The values in the large font where the tile is high and wide enough for it (four columns included), so they
+    // stand out from their names; the title font otherwise.
     value_font_ = large && ui::large() ? Font::VALUE : Font::TITLE;
+    if (value_font_ == Font::TITLE && ui::line_height(Font::BODY) + ui::line_height(Font::VALUE) <= height &&
+        4 * (ui::mm(12) + ui::px(8) + ui::text_width("8,88 kW", Font::VALUE)) +
+                3 * (ui::line_height(Font::ICON_SMALL) + ui::px(8)) <= width)
+      value_font_ = Font::VALUE;
     value_h_ = ui::line_height(value_font_);
     body_h_ = label_h_;
     gap_ = ui::px(ui::large() ? (large ? 14 : 8) : 5);
@@ -232,6 +238,7 @@ class FlowView {
 
     // Side by side when three circles and their values fit, with the arrows between them.
     const int need = dia_ + ui::px(8) + ui::text_width("8,88 kW", value_font_);
+    content_w_ = need;
     wide_ = 3 * need + 2 * (arrow_w_ + ui::px(8)) <= width_;
     // A fourth column for the battery where it fits too; else the battery gets a line of its own.
     four_ = 4 * need + 2 * (arrow_w_ + ui::px(8)) + ui::px(8) <= width_;
@@ -355,6 +362,11 @@ class FlowView {
     const int text_h = label_h_ + value_h_;
     const int ih = ui::line_height(big_icon_ ? Font::ICON : Font::ICON_SMALL);
     auto put_block = [&](Block &b, int x, int w) {
+      // In the row the icon and its text sit in the middle of their column, so the arrows end up halfway between.
+      if (wide_ && w > content_w_) {
+        x += (w - content_w_) / 2;
+        w = content_w_;
+      }
       place(b.circle, x, y + (main_h_ - dia_) / 2, dia_, dia_);
       inside(b.circle, b.icon, dia_, ih);
       const int tx = x + dia_ + ui::px(8), tw = std::max(1, w - dia_ - ui::px(8));
@@ -362,17 +374,29 @@ class FlowView {
       place(b.value, tx, y + (main_h_ - text_h) / 2 + label_h_, tw, value_h_);
     };
     if (wide_) {
-      // Three columns: the sun at the left edge, the house in the middle, the grid at the right edge; the arrows in
-      // the gaps between them. With a battery in the row it is a fourth column after the grid, without an arrow.
-      const int cols = in_row ? 4 : 3;
-      const int col = (width_ - 2 * (arrow_w_ + ui::px(8)) - (in_row ? ui::px(8) : 0)) / cols;
-      const int step = col + arrow_w_ + ui::px(8);
-      for (int i = 0; i < 3; ++i) put_block(blocks_[i], i * step, col);
-      if (in_row) put_block(blocks_[BAT], 2 * step + col + ui::px(8), col);
-      else hide_block(blocks_[BAT]);
+      // Equal columns for what there is, in this order: the sun, the house, the grid, the battery. A missing sun
+      // leaves no gap; its column goes to the others. The arrows sit in the middle of the gaps: sun to house, house
+      // and grid; none to the battery.
+      int order[4], n = 0;
+      if (has_pv) order[n++] = SUN;
+      order[n++] = HOME;
+      order[n++] = GRID;
+      if (in_row) order[n++] = BAT;
+      if (!has_pv) hide_block(blocks_[SUN]);
+      if (!in_row) hide_block(blocks_[BAT]);
+      const int gap = arrow_w_ + ui::px(8);
+      const int col = (width_ - (n - 1) * gap) / n;
       const int ah = ui::line_height(Font::ICON_SMALL);
-      for (int i = 0; i < 2; ++i)
-        place(arrows_[i], (i + 1) * step - arrow_w_ - ui::px(4), y + (main_h_ - ah) / 2, arrow_w_, ah);
+      for (int i = 0; i < n; ++i) {
+        const int x = i * (col + gap);
+        put_block(blocks_[order[i]], x, col);
+        // The gap after this column: the sun's arrow after the sun, the grid's arrow after the house.
+        if (i + 1 < n) {
+          const int ax = x + col + (gap - arrow_w_) / 2, ay = y + (main_h_ - ah) / 2;
+          if (order[i] == SUN) place(arrows_[0], ax, ay, arrow_w_, ah);
+          if (order[i] == HOME) place(arrows_[1], ax, ay, arrow_w_, ah);
+        }
+      }
       y += main_h_;
     } else {
       // The grid's block over the whole width, the sun's power in one line under it; no house, no arrows.
@@ -517,11 +541,13 @@ class FlowView {
       ui::set_fill(share_sun_, Tone::NORMAL, SOLAR);
       ui::set_fill(share_grid_, Tone::NORMAL, IMPORT);
     }
-    show(share_left_, on);
-    show(share_right_, on);
-    ui::set_text(share_left_, on ? tessera::format(plugin_->text("coverage"), percent(r.coverage)) : "");
-    ui::set_text(share_right_,
-                 on && r.grid > FLOWING ? tessera::format(plugin_->text("grid_share"), 100 - percent(r.coverage)) : "");
+    // One caption, not two that say the same: the sun's share while it covers something, else the grid's.
+    const bool sun_part = on && percent(r.coverage) > 0;
+    const bool grid_part = on && !sun_part && r.grid > FLOWING;
+    show(share_left_, sun_part);
+    show(share_right_, grid_part);
+    ui::set_text(share_left_, sun_part ? tessera::format(plugin_->text("coverage"), percent(r.coverage)) : "");
+    ui::set_text(share_right_, grid_part ? tessera::format(plugin_->text("grid_share"), 100 - percent(r.coverage)) : "");
     ui::set_color(share_left_, theme::MUTED);
     ui::set_color(share_right_, theme::MUTED);
   }
@@ -583,7 +609,7 @@ class FlowView {
 
   const EnergyFlow *plugin_;
   int width_ = 0, height_ = 0, label_h_ = 0, value_h_ = 0, body_h_ = 0, gap_ = 0, bar_h_ = 0, arrow_w_ = 0;
-  int dia_ = 0, main_h_ = 0, share_y_ = 0, fc_y_ = 0, shown_ = -1;
+  int dia_ = 0, content_w_ = 0, main_h_ = 0, share_y_ = 0, fc_y_ = 0, shown_ = -1;
   Font value_font_ = Font::TITLE;
   bool today_ = true, wide_ = true, four_ = false, big_icon_ = false;
   Block blocks_[4];
