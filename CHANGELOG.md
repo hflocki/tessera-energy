@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0
+- Where the tile is wide enough the battery is a fourth column beside solar, house and grid: its icon shows the
+  charge, above the power "25 % · discharging" and "423 W". Narrower tiles keep the battery line.
+- The tile's icons stand plain, without the round background behind them.
+- The battery reads "discharging" instead of "gives" (German: "entlädt").
+
 ## 2.3.0
 - Grid import and grid export can come from two separate sensors, for a house whose phases are not netted and that
   takes from and gives to the grid at once. The house counts import less export; the card lists both. Without them

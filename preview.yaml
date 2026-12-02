@@ -16,7 +16,7 @@ tiles:
     name: Battery
     options: { grid: sensor.grid_power, pv: sensor.pv_power, battery: sensor.battery_power,
                battery_soc: sensor.battery_soc, pv_today: sensor.pv_today, grid_today: sensor.grid_today }
-    sizes: [2x4, 3x2, 2x1]
+    sizes: [3x1, 4x1, 2x4, 3x2, 2x1]
   - tile: flow
     name: Split grid
     options: { grid_import: sensor.grid_import, grid_export: sensor.grid_export, pv: sensor.pv_power }

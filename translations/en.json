@@ -26,13 +26,15 @@
     "no_value": "No value from the grid sensor",
     "not_power": "Grid sensor counts kWh: choose one in W",
     "battery": "Battery",
-    "bat_out": "gives {v}",
+    "bat_out": "discharging {v}",
     "bat_in": "charging {v}",
     "bat_idle": "idle",
     "row_battery": "Battery",
-    "row_bat_out": "Battery gives",
+    "row_bat_out": "Battery discharging",
     "row_bat_in": "Battery charging",
-    "row_soc": "Battery charge"
+    "row_soc": "Battery charge",
+    "bat_out_short": "discharging",
+    "bat_in_short": "charging"
   },
   "app": {
     "name": "Energy flow",

@@ -233,6 +233,8 @@ class FlowView {
     // Side by side when three circles and their values fit, with the arrows between them.
     const int need = dia_ + ui::px(8) + ui::text_width("8,88 kW", value_font_);
     wide_ = 3 * need + 2 * (arrow_w_ + ui::px(8)) <= width_;
+    // A fourth column for the battery where it fits too; else the battery gets a line of its own.
+    four_ = 4 * need + 2 * (arrow_w_ + ui::px(8)) + ui::px(8) <= width_;
 
     for (Block &b : blocks_) {
       b.circle = ui::block(parent, theme::TRACK);
@@ -282,12 +284,14 @@ class FlowView {
     ui::set_text(note_, "");
     show(note_, false);
 
-    // Which parts there is something for, and of those which fit, in this order: the battery, the share bar, the
-    // day, the forecast. A change of them places everything again.
+    // Which parts there is something for, and of those which fit, in this order: the battery (as a line where it has
+    // no column in the row), the share bar, the day, the forecast. A change of them places everything again.
     const bool has_pv = !std::isnan(r.pv);
     const std::string day = day_text(r);
     const std::string battery = battery_text(r);
-    const bool want_battery = !battery.empty();
+    const bool has_battery = !battery.empty();
+    const bool in_row = has_battery && wide_ && four_;
+    const bool want_battery = has_battery && !in_row;
     const bool want_share = !std::isnan(r.coverage) && r.home > FLOWING;
     const bool want_day = today_ && !day.empty();
     const bool want_fc = today_ && !std::isnan(r.forecast) && r.forecast > 0 && !std::isnan(r.pv_today);
@@ -302,13 +306,13 @@ class FlowView {
     take(want_share, share_h(), 1);
     take(want_day, body_h_, 2);
     take(want_fc, bar_h_ + ui::px(4) + body_h_, 4);
-    const int layout = parts | (has_pv ? 8 : 0);
+    const int layout = parts | (has_pv ? 8 : 0) | (in_row ? 32 : 0);
     if (layout != shown_) {
       shown_ = layout;
-      arrange(parts, has_pv, used);
+      arrange(parts, has_pv, used, in_row);
     }
 
-    paint_blocks(r, has_pv);
+    paint_blocks(r, has_pv, in_row);
     show(battery_, parts & 16);
     show(bat_icon_, parts & 16);
     ui::set_text(battery_, parts & 16 ? battery : "");
@@ -339,14 +343,14 @@ class FlowView {
   struct Block {
     lv_obj_t *circle{}, *icon{}, *label{}, *value{};
   };
-  enum { SUN, HOME, GRID };
+  enum { SUN, HOME, GRID, BAT };
 
   int share_h() const { return bar_h_ + ui::px(4) + body_h_; }
   // Narrow: the grid's circle and value, the sun's line under it.
   int compact_main_h(bool has_pv) const { return main_h_ + (has_pv ? body_h_ : 0); }
 
   // Places every part for the parts shown, the whole block in the middle of the height.
-  void arrange(int parts, bool has_pv, int used) {
+  void arrange(int parts, bool has_pv, int used, bool in_row) {
     int y = std::max(0, (height_ - used) / 2);
     const int text_h = label_h_ + value_h_;
     const int ih = ui::line_height(big_icon_ ? Font::ICON : Font::ICON_SMALL);
@@ -359,10 +363,13 @@ class FlowView {
     };
     if (wide_) {
       // Three columns: the sun at the left edge, the house in the middle, the grid at the right edge; the arrows in
-      // the gaps between them.
-      const int col = (width_ - 2 * (arrow_w_ + ui::px(8))) / 3;
+      // the gaps between them. With a battery in the row it is a fourth column after the grid, without an arrow.
+      const int cols = in_row ? 4 : 3;
+      const int col = (width_ - 2 * (arrow_w_ + ui::px(8)) - (in_row ? ui::px(8) : 0)) / cols;
       const int step = col + arrow_w_ + ui::px(8);
       for (int i = 0; i < 3; ++i) put_block(blocks_[i], i * step, col);
+      if (in_row) put_block(blocks_[BAT], 2 * step + col + ui::px(8), col);
+      else hide_block(blocks_[BAT]);
       const int ah = ui::line_height(Font::ICON_SMALL);
       for (int i = 0; i < 2; ++i)
         place(arrows_[i], (i + 1) * step - arrow_w_ - ui::px(4), y + (main_h_ - ah) / 2, arrow_w_, ah);
@@ -372,6 +379,7 @@ class FlowView {
       put_block(blocks_[GRID], 0, width_);
       hide_block(blocks_[SUN]);
       hide_block(blocks_[HOME]);
+      hide_block(blocks_[BAT]);
       y += main_h_;
       if (has_pv) {
         place(blocks_[SUN].label, 0, y, width_, body_h_);
@@ -419,17 +427,16 @@ class FlowView {
     show(b.value, true);
   }
 
-  // A circle tinted in its colour with the icon in full colour while power flows there; grey while not.
+  // Just the icon, no circle behind it: in full colour while power flows there, grey while not.
   static void paint_circle(Block &b, uint32_t icon, theme::Role role, bool active) {
     show(b.circle, true);
-    ui::set_fill(b.circle, Tone::NORMAL, active ? role : theme::TRACK);
-    set_bg_opa(b.circle, active ? LV_OPA_20 : LV_OPA_60);
+    set_bg_opa(b.circle, LV_OPA_TRANSP);
     ui::set_text(b.icon, ui::icon(icon));
     if (active) set_readable(b.icon, Tone::NORMAL, role);
     else ui::set_color(b.icon, theme::MUTED);
   }
 
-  void paint_blocks(const Reading &r, bool has_pv) {
+  void paint_blocks(const Reading &r, bool has_pv, bool in_row) {
     const bool importing = r.grid > FLOWING, exporting = r.grid < -FLOWING;
     const theme::Role grid_role = exporting ? EXPORT : IMPORT;
     Block &g = blocks_[GRID];
@@ -468,6 +475,26 @@ class FlowView {
       set_readable(arrows_[0], Tone::NORMAL, SOLAR);
       ui::set_text(arrows_[1], importing ? ui::icon(ICON_LEFT) : exporting ? ui::icon(ICON_RIGHT) : "");
       set_readable(arrows_[1], Tone::NORMAL, grid_role);
+      Block &b = blocks_[BAT];
+      if (in_row) {
+        // "25 % · discharging" over the power; the icon shows the charge, tinted while power flows.
+        const bool has_power = !std::isnan(r.battery), has_soc = !std::isnan(r.soc);
+        const bool flowing = has_power && std::fabs(r.battery) > FLOWING;
+        show_block(b);
+        paint_circle(b, battery_icon(r), BATTERY, flowing);
+        std::string label = has_soc ? tessera::format(plugin_->text("percent"), percent(r.soc)) : plugin_->text("battery");
+        if (has_power && has_soc) {
+          label += " · ";
+          label += plugin_->text(r.battery > FLOWING ? "bat_out_short" : r.battery < -FLOWING ? "bat_in_short" : "bat_idle");
+        }
+        ui::set_text(b.label, label);
+        ui::set_color(b.label, theme::MUTED);
+        ui::set_text(b.value, has_power ? plugin_->power_text(std::fabs(r.battery))
+                                        : tessera::format(plugin_->text("percent"), percent(r.soc)));
+        ui::set_color(b.value, theme::INK);
+      } else {
+        hide_block(b);
+      }
     } else {
       // Narrow: "Solar 1,24 kW" in one line under the grid, amber while the sun gives.
       show(s.label, has_pv);
@@ -558,8 +585,8 @@ class FlowView {
   int width_ = 0, height_ = 0, label_h_ = 0, value_h_ = 0, body_h_ = 0, gap_ = 0, bar_h_ = 0, arrow_w_ = 0;
   int dia_ = 0, main_h_ = 0, share_y_ = 0, fc_y_ = 0, shown_ = -1;
   Font value_font_ = Font::TITLE;
-  bool today_ = true, wide_ = true, big_icon_ = false;
-  Block blocks_[3];
+  bool today_ = true, wide_ = true, four_ = false, big_icon_ = false;
+  Block blocks_[4];
   lv_obj_t *arrows_[2]{};
   lv_obj_t *share_track_{}, *share_sun_{}, *share_grid_{}, *share_left_{}, *share_right_{};
   lv_obj_t *day_{}, *battery_{}, *bat_icon_{}, *fc_track_{}, *fc_fill_{}, *fc_label_{}, *note_{};

@@ -26,13 +26,15 @@
     "no_value": "Kein Wert vom Netz-Sensor",
     "not_power": "Netz-Sensor zählt kWh: einen in W wählen",
     "battery": "Akku",
-    "bat_out": "gibt {v}",
+    "bat_out": "entlädt {v}",
     "bat_in": "lädt {v}",
     "bat_idle": "Ruhe",
     "row_battery": "Akku",
-    "row_bat_out": "Akku gibt ab",
+    "row_bat_out": "Akku entlädt",
     "row_bat_in": "Akku lädt",
-    "row_soc": "Akkustand"
+    "row_soc": "Akkustand",
+    "bat_out_short": "entlädt",
+    "bat_in_short": "lädt"
   },
   "app": {
     "name": "Energiefluss",
