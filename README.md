@@ -1,5 +1,9 @@
 # Energy flow
 
+> [!NOTE]
+> **Work in progress.** This plugin is still being built and is not listed in the Tessera plugin store for now.
+> Issues are turned off while I work on it; it will come back to the store once it is ready.
+
 Electricity at home with solar panels on one tile, in the spirit of Home Assistant's energy dashboard.
 
 **The tile** shows the sun, the house and the grid side by side: what the panels make now, what the house uses, and
