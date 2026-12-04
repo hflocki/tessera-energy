@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.1
+- On the light look an icon whose colour is too pale on the white card (amber above all) is drawn in a darker shade
+  of the same colour, so it stays readable and keeps its colour. The card's icons follow the same rule.
+
 ## 2.5.0
 - The colours are yours to choose, per tile: solar, grid import, grid export and the battery each in green, amber, blue
   or purple (settings "Solar colour", "Grid import colour", "Grid export colour", "Battery colour"). The card opened

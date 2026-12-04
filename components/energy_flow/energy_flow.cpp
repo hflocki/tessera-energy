@@ -33,13 +33,14 @@ static void set_readable(lv_obj_t *label, tessera::Tone tone, theme::Role role) 
   if (reads_on_card(ui::tone_color(tone, role))) ui::set_tone(label, tone, role);
   else ui::set_color(label, theme::INK);
 }
-// An icon keeps a colour in both looks: where the mark's colour is too pale on the card, the tone of the same meaning
-// (amber, green), which the firmware makes readable; only a role without such a tone falls back to the ink.
+// An icon keeps its colour in both looks: where the mark's colour is too pale on the card, it is mixed with the ink
+// step by step until it reads, so amber stays a darker amber instead of turning into the ink.
 static void set_icon_color(lv_obj_t *icon, theme::Role role) {
-  if (reads_on_card(ui::color(role))) ui::set_color(icon, role);
-  else if (role == theme::MARK_AMBER) ui::set_tone(icon, Tone::BUSY, role);
-  else if (role == theme::MARK_GREEN) ui::set_tone(icon, Tone::GOOD, role);
-  else set_readable(icon, Tone::NORMAL, role);
+  const lv_color_t base = ui::color(role), ink = ui::color(theme::INK);
+  lv_color_t c = base;
+  for (int keep = 230; keep >= 30 && !reads_on_card(c); keep -= 20) c = lv_color_mix(base, ink, static_cast<uint8_t>(keep));
+  if (!reads_on_card(c)) c = ink;
+  if (!lv_color_eq(lv_obj_get_style_text_color(icon, LV_PART_MAIN), c)) lv_obj_set_style_text_color(icon, c, 0);
 }
 
 static constexpr uint32_t ICON_SOLAR = 0xF0A72;  // solar-power
@@ -391,7 +392,7 @@ class FlowView {
     if (parts & 16) {
       if (r.battery > FLOWING) set_readable(battery_, Tone::NORMAL, BATTERY);
       else ui::set_color(battery_, theme::INK_SOFT);
-      if (r.battery < -FLOWING) set_readable(bat_icon_, Tone::NORMAL, BATTERY);
+      if (r.battery < -FLOWING) set_icon_color(bat_icon_, BATTERY);
       else ui::set_color(bat_icon_, theme::MUTED);
     }
     paint_share(r, parts & 1);
@@ -565,9 +566,9 @@ class FlowView {
       show(arrows_[0], sunny);
       show(arrows_[1], importing || exporting);
       ui::set_text(arrows_[0], sunny ? ui::icon(ICON_RIGHT) : "");
-      set_readable(arrows_[0], Tone::NORMAL, SOLAR);
+      set_icon_color(arrows_[0], SOLAR);
       ui::set_text(arrows_[1], importing ? ui::icon(ICON_LEFT) : exporting ? ui::icon(ICON_RIGHT) : "");
-      set_readable(arrows_[1], Tone::NORMAL, grid_role);
+      set_icon_color(arrows_[1], grid_role);
       Block &b = blocks_[BAT];
       if (in_row) {
         // "25 % · discharging" over the power; the icon shows the charge, tinted while power flows.
@@ -896,7 +897,7 @@ class DetailsCard : public tessera::Card {
     set_border(n.ring, active ? role : theme::TRACK);
     ui::set_fill(n.ring, Tone::NORMAL, theme::CARD);
     ui::set_text(n.icon, ui::icon(icon));
-    if (active) set_readable(n.icon, Tone::NORMAL, role);
+    if (active) set_icon_color(n.icon, role);
     else ui::set_color(n.icon, theme::MUTED);
     ui::set_text(n.value, value);
     ui::set_color(n.value, theme::INK);
@@ -1029,7 +1030,7 @@ class DetailsCard : public tessera::Card {
         place(row.value, list_x_ + list_w_ - value_w, y + (row_h - th) / 2, value_w, th);
       }
       if (on) {
-        set_readable(row.icon, Tone::NORMAL, items[i].role);
+        set_icon_color(row.icon, items[i].role);
         ui::set_color(row.name, theme::INK_SOFT);
         ui::set_color(row.value, theme::INK);
       }
