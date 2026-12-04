@@ -69,6 +69,18 @@
     "opt_grid_import": "Netzbezug",
     "opt_grid_import_hint": "Nur wenn dein Zähler getrennte Sensoren hat: Leistung aus dem Netz jetzt, in W oder kW. Ersetzt die Netzleistung; darf leer bleiben.",
     "opt_grid_export": "Einspeisung",
-    "opt_grid_export_hint": "Nur wenn dein Zähler getrennte Sensoren hat: Leistung ins Netz jetzt, in W oder kW. Darf leer bleiben."
+    "opt_grid_export_hint": "Nur wenn dein Zähler getrennte Sensoren hat: Leistung ins Netz jetzt, in W oder kW. Darf leer bleiben.",
+    "color_solar": "Farbe Solar",
+    "color_solar_hint": "Icon, Pfeil und Balken der Sonne, solange sie liefert.",
+    "color_import": "Farbe Netzbezug",
+    "color_import_hint": "Icon, Pfeil und Balken des Netzes, solange Strom daraus kommt.",
+    "color_export": "Farbe Einspeisung",
+    "color_export_hint": "Icon und Pfeil des Netzes, solange Strom ins Netz geht.",
+    "color_battery": "Farbe Akku",
+    "color_battery_hint": "Das Icon des Akkus, solange er lädt oder entlädt.",
+    "c_green": "Grün",
+    "c_amber": "Amber",
+    "c_blue": "Blau",
+    "c_purple": "Lila"
   }
 }

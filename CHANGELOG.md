@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.0
+- The colours are yours to choose, per tile: solar, grid import, grid export and the battery each in green, amber, blue
+  or purple (settings "Solar colour", "Grid import colour", "Grid export colour", "Battery colour"). The card opened
+  from the tile uses them too. Left alone, everything stays amber, blue and green as before.
+- The tile's row is calmer and nothing is cut off any more: in each column the icon stands over its value, both in
+  the middle; the names show under the values only where the tile is high enough. The arrows sit level with the
+  icons, halfway between them, and the whole row with its bar is centred in the tile's height.
+- The bar is thin with round ends and softer colours; its one caption sits in the middle under it.
+- On the light look the icons keep their colour (amber, blue, green) while power flows instead of turning black.
+
 ## 2.4.1
 - The tile's row uses its width better: without a solar value there is no empty column, the others share the width;
   each icon with its value sits in the middle of its column and the arrows halfway between.

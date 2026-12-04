@@ -33,6 +33,14 @@ static void set_readable(lv_obj_t *label, tessera::Tone tone, theme::Role role) 
   if (reads_on_card(ui::tone_color(tone, role))) ui::set_tone(label, tone, role);
   else ui::set_color(label, theme::INK);
 }
+// An icon keeps a colour in both looks: where the mark's colour is too pale on the card, the tone of the same meaning
+// (amber, green), which the firmware makes readable; only a role without such a tone falls back to the ink.
+static void set_icon_color(lv_obj_t *icon, theme::Role role) {
+  if (reads_on_card(ui::color(role))) ui::set_color(icon, role);
+  else if (role == theme::MARK_AMBER) ui::set_tone(icon, Tone::BUSY, role);
+  else if (role == theme::MARK_GREEN) ui::set_tone(icon, Tone::GOOD, role);
+  else set_readable(icon, Tone::NORMAL, role);
+}
 
 static constexpr uint32_t ICON_SOLAR = 0xF0A72;  // solar-power
 static constexpr uint32_t ICON_HOME = 0xF02DC;   // home
@@ -40,12 +48,39 @@ static constexpr uint32_t ICON_GRID = 0xF0D3E;   // transmission-tower
 static constexpr uint32_t ICON_RIGHT = 0xF0054;  // arrow-right
 static constexpr uint32_t ICON_LEFT = 0xF004D;   // arrow-left
 static constexpr float FLOWING = 5.0f;           // watts below which nothing counts as flowing
+static constexpr lv_opa_t BAR_OPA = LV_OPA_70;   // the share bar's colours, softer than the icons
 
-// The colours of the three: the sun amber, the grid blue while it gives, green while it takes.
-static constexpr theme::Role SOLAR = theme::MARK_AMBER;
-static constexpr theme::Role IMPORT = theme::MARK_BLUE;
-static constexpr theme::Role EXPORT = theme::MARK_GREEN;
-static constexpr theme::Role BATTERY = theme::MARK_GREEN;
+// The colours of the sun, the grid while it gives and while it takes, and the battery. Each tile and the card set
+// them from their own settings before they draw (use_colors), so every view paints in its own.
+static theme::Role SOLAR = theme::MARK_AMBER;
+static theme::Role IMPORT = theme::MARK_BLUE;
+static theme::Role EXPORT = theme::MARK_GREEN;
+static theme::Role BATTERY = theme::MARK_GREEN;
+static void use_colors(const Colors &c) {
+  SOLAR = c.solar;
+  IMPORT = c.import;
+  EXPORT = c.export_;
+  BATTERY = c.battery;
+}
+
+// A colour option's value ("green", "amber", "blue", "purple") as a role of the mark; `fallback` for anything else.
+static theme::Role mark(const char *v, theme::Role fallback) {
+  if (!v) return fallback;
+  if (strcmp(v, "green") == 0) return theme::MARK_GREEN;
+  if (strcmp(v, "amber") == 0) return theme::MARK_AMBER;
+  if (strcmp(v, "blue") == 0) return theme::MARK_BLUE;
+  if (strcmp(v, "purple") == 0) return theme::MARK_PURPLE;
+  return fallback;
+}
+
+Colors Colors::from(JsonObjectConst o) {
+  Colors c;
+  c.solar = mark(o["color_solar"] | "", c.solar);
+  c.import = mark(o["color_import"] | "", c.import);
+  c.export_ = mark(o["color_export"] | "", c.export_);
+  c.battery = mark(o["color_battery"] | "", c.battery);
+  return c;
+}
 
 // A label inside a circle: a child of it, so the two are one part, centred in it.
 static void inside(lv_obj_t *circle, lv_obj_t *label, int w, int h, int dy = 0) {
@@ -227,29 +262,53 @@ class FlowView {
     value_h_ = ui::line_height(value_font_);
     body_h_ = label_h_;
     gap_ = ui::px(ui::large() ? (large ? 14 : 8) : 5);
-    bar_h_ = ui::px(large ? 10 : 6);
+    // A thin, quiet bar: it says how the house's use is shared, it is not the headline.
+    bar_h_ = ui::px(large ? 6 : 4);
     arrow_w_ = ui::line_height(Font::ICON_SMALL);
-
     const int text_h = label_h_ + value_h_;
-    dia_ = std::min(ui::mm(large ? 16 : 12), std::max(ui::line_height(Font::ICON_SMALL) + ui::px(8), text_h));
-    dia_ = std::min(dia_, height_);
-    big_icon_ = dia_ >= ui::line_height(Font::ICON) + ui::px(10);
-    main_h_ = std::max(dia_, text_h);
 
-    // Side by side when three circles and their values fit, with the arrows between them.
-    const int need = dia_ + ui::px(8) + ui::text_width("8,88 kW", value_font_);
-    content_w_ = need;
-    wide_ = 3 * need + 2 * (arrow_w_ + ui::px(8)) <= width_;
-    // A fourth column for the battery where it fits too; else the battery gets a line of its own.
-    four_ = 4 * need + 2 * (arrow_w_ + ui::px(8)) + ui::px(8) <= width_;
+    // The row: each column its icon over its value, both in the middle of the column. Side by side when three
+    // values fit with an arrow's gap between them; a fourth column for the battery where that fits too.
+    const int col_gap = arrow_w_ + ui::px(12);
+    const int need = ui::text_width("8,88 kW", value_font_) + ui::px(4);
+    wide_ = 3 * need + 2 * col_gap <= width_;
+    four_ = 4 * need + 3 * col_gap <= width_;
+    if (wide_) {
+      // The large icon where the height leaves room for it and for the bar; the names under the values only where
+      // there is room for them as well.
+      const int rest = gap_ + share_h();
+      // The large values only where they leave room for the bar under them.
+      if (value_font_ == Font::VALUE && ui::line_height(Font::ICON_SMALL) + ui::px(2) + value_h_ + rest > height_) {
+        value_font_ = Font::TITLE;
+        value_h_ = ui::line_height(value_font_);
+      }
+      icon_font_ = ui::line_height(Font::ICON) + value_h_ + ui::px(2) + rest <= height_ ? Font::ICON : Font::ICON_SMALL;
+      const int ih = ui::line_height(icon_font_);
+      labels_ = ih + value_h_ + label_h_ + ui::px(2) + rest <= height_;
+      main_h_ = ih + ui::px(2) + value_h_ + (labels_ ? label_h_ : 0);
+      dia_ = ih;
+      big_icon_ = icon_font_ == Font::ICON;
+    } else {
+      // Narrow: the grid's icon beside its name and value.
+      dia_ = std::min(ui::mm(12), std::max(ui::line_height(Font::ICON_SMALL) + ui::px(8), text_h));
+      dia_ = std::min(dia_, height_);
+      big_icon_ = dia_ >= ui::line_height(Font::ICON) + ui::px(10);
+      icon_font_ = big_icon_ ? Font::ICON : Font::ICON_SMALL;
+      labels_ = true;
+      main_h_ = std::max(dia_, text_h);
+    }
 
     for (Block &b : blocks_) {
       b.circle = ui::block(parent, theme::TRACK);
       lv_obj_set_style_radius(b.circle, LV_RADIUS_CIRCLE, 0);
-      b.icon = ui::label(b.circle, big_icon_ ? Font::ICON : Font::ICON_SMALL, theme::MUTED);
+      b.icon = ui::label(b.circle, icon_font_, theme::MUTED);
       lv_obj_set_style_text_align(b.icon, LV_TEXT_ALIGN_CENTER, 0);
       b.label = ui::label(parent, Font::BODY, theme::MUTED);
       b.value = ui::label(parent, value_font_, theme::INK);
+      if (wide_) {
+        lv_obj_set_style_text_align(b.label, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_set_style_text_align(b.value, LV_TEXT_ALIGN_CENTER, 0);
+      }
     }
     for (lv_obj_t *&a : arrows_) {
       a = ui::label(parent, Font::ICON_SMALL, theme::MUTED);
@@ -258,9 +317,14 @@ class FlowView {
     share_track_ = ui::block(parent, theme::TRACK);
     share_sun_ = ui::block(parent, SOLAR);
     share_grid_ = ui::block(parent, IMPORT);
+    // Round ends, and the colours a little softer than the icons so the bar stays calm.
+    for (lv_obj_t *o : {share_track_, share_sun_, share_grid_}) lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+    set_bg_opa(share_sun_, BAR_OPA);
+    set_bg_opa(share_grid_, BAR_OPA);
     share_left_ = ui::label(parent, Font::BODY, theme::MUTED);
     share_right_ = ui::label(parent, Font::BODY, theme::MUTED);
-    lv_obj_set_style_text_align(share_right_, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_set_style_text_align(share_left_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_align(share_right_, LV_TEXT_ALIGN_CENTER, 0);
     day_ = ui::label(parent, Font::BODY, theme::INK_SOFT);
     battery_ = ui::label(parent, Font::BODY, theme::INK_SOFT);
     bat_icon_ = ui::label(parent, Font::ICON_SMALL, theme::MUTED);
@@ -360,12 +424,16 @@ class FlowView {
   void arrange(int parts, bool has_pv, int used, bool in_row) {
     int y = std::max(0, (height_ - used) / 2);
     const int text_h = label_h_ + value_h_;
-    const int ih = ui::line_height(big_icon_ ? Font::ICON : Font::ICON_SMALL);
+    const int ih = ui::line_height(icon_font_);
     auto put_block = [&](Block &b, int x, int w) {
-      // In the row the icon and its text sit in the middle of their column, so the arrows end up halfway between.
-      if (wide_ && w > content_w_) {
-        x += (w - content_w_) / 2;
-        w = content_w_;
+      if (wide_) {
+        // The icon over the value (and its name where there is room), all centred in the column, so the arrows
+        // in the gaps end up halfway between two of them.
+        place(b.circle, x + (w - ih) / 2, y, ih, ih);
+        inside(b.circle, b.icon, ih, ih);
+        place(b.value, x, y + ih + ui::px(2), w, value_h_);
+        place(b.label, x, y + ih + ui::px(2) + value_h_, w, label_h_);
+        return;
       }
       place(b.circle, x, y + (main_h_ - dia_) / 2, dia_, dia_);
       inside(b.circle, b.icon, dia_, ih);
@@ -384,7 +452,7 @@ class FlowView {
       if (in_row) order[n++] = BAT;
       if (!has_pv) hide_block(blocks_[SUN]);
       if (!in_row) hide_block(blocks_[BAT]);
-      const int gap = arrow_w_ + ui::px(8);
+      const int gap = arrow_w_ + ui::px(12);
       const int col = (width_ - (n - 1) * gap) / n;
       const int ah = ui::line_height(Font::ICON_SMALL);
       for (int i = 0; i < n; ++i) {
@@ -392,7 +460,8 @@ class FlowView {
         put_block(blocks_[order[i]], x, col);
         // The gap after this column: the sun's arrow after the sun, the grid's arrow after the house.
         if (i + 1 < n) {
-          const int ax = x + col + (gap - arrow_w_) / 2, ay = y + (main_h_ - ah) / 2;
+          // Level with the icons, which carry the flow; the arrow's middle in the gap's middle.
+          const int ax = x + col + (gap - arrow_w_) / 2, ay = y + (ih - ah) / 2;
           if (order[i] == SUN) place(arrows_[0], ax, ay, arrow_w_, ah);
           if (order[i] == HOME) place(arrows_[1], ax, ay, arrow_w_, ah);
         }
@@ -422,9 +491,9 @@ class FlowView {
       y += gap_;
       share_y_ = y;
       place(share_track_, 0, y, width_, bar_h_);
-      const int lw = width_ * 2 / 3;
-      place(share_left_, 0, y + bar_h_ + ui::px(4), lw, body_h_);
-      place(share_right_, width_ - (width_ - lw), y + bar_h_ + ui::px(4), width_ - lw, body_h_);
+      // One caption under the bar, in its middle.
+      place(share_left_, 0, y + bar_h_ + ui::px(4), width_, body_h_);
+      place(share_right_, 0, y + bar_h_ + ui::px(4), width_, body_h_);
       y += share_h();
     }
     if (parts & 2) {
@@ -447,7 +516,7 @@ class FlowView {
   }
   void show_block(Block &b) {
     show(b.circle, true);
-    show(b.label, true);
+    show(b.label, labels_);
     show(b.value, true);
   }
 
@@ -456,7 +525,7 @@ class FlowView {
     show(b.circle, true);
     set_bg_opa(b.circle, LV_OPA_TRANSP);
     ui::set_text(b.icon, ui::icon(icon));
-    if (active) set_readable(b.icon, Tone::NORMAL, role);
+    if (active) set_icon_color(b.icon, role);
     else ui::set_color(b.icon, theme::MUTED);
   }
 
@@ -540,6 +609,8 @@ class FlowView {
       place(share_grid_, sun_w, share_y_, std::max(1, grid_w), bar_h_);
       ui::set_fill(share_sun_, Tone::NORMAL, SOLAR);
       ui::set_fill(share_grid_, Tone::NORMAL, IMPORT);
+      set_bg_opa(share_sun_, BAR_OPA);
+      set_bg_opa(share_grid_, BAR_OPA);
     }
     // One caption, not two that say the same: the sun's share while it covers something, else the grid's.
     const bool sun_part = on && percent(r.coverage) > 0;
@@ -609,9 +680,9 @@ class FlowView {
 
   const EnergyFlow *plugin_;
   int width_ = 0, height_ = 0, label_h_ = 0, value_h_ = 0, body_h_ = 0, gap_ = 0, bar_h_ = 0, arrow_w_ = 0;
-  int dia_ = 0, content_w_ = 0, main_h_ = 0, share_y_ = 0, fc_y_ = 0, shown_ = -1;
-  Font value_font_ = Font::TITLE;
-  bool today_ = true, wide_ = true, four_ = false, big_icon_ = false;
+  int dia_ = 0, main_h_ = 0, share_y_ = 0, fc_y_ = 0, shown_ = -1;
+  Font value_font_ = Font::TITLE, icon_font_ = Font::ICON_SMALL;
+  bool today_ = true, wide_ = true, four_ = false, big_icon_ = false, labels_ = true;
   Block blocks_[4];
   lv_obj_t *arrows_[2]{};
   lv_obj_t *share_track_{}, *share_sun_{}, *share_grid_{}, *share_left_{}, *share_right_{};
@@ -628,11 +699,17 @@ class FlowTile : public tessera::Tile {
     tile_ = c.tile;
     invert_ = c.options["invert"] | false;
     battery_invert_ = c.options["battery_invert"] | false;
+    colors_ = Colors::from(c.options);
+    use_colors(colors_);
     view_.create(c.parent, c.width, c.height, c.options["today"] | true, false);
   }
   void on_state(JsonObjectConst data) override { values_ = EnergyFlow::parse(data); }
-  void on_tick(uint32_t) override { view_.paint(EnergyFlow::read(values_, invert_, battery_invert_)); }
+  void on_tick(uint32_t) override {
+    use_colors(colors_);
+    view_.paint(EnergyFlow::read(values_, invert_, battery_invert_));
+  }
   void on_theme() override {
+    use_colors(colors_);
     view_.on_theme();
     on_tick(0);
   }
@@ -640,6 +717,7 @@ class FlowTile : public tessera::Tile {
     plugin_->card_values = values_;
     plugin_->card_invert = invert_;
     plugin_->card_battery_invert = battery_invert_;
+    plugin_->card_colors = colors_;
     tessera::open_card(plugin_->plugin_id(), "details", "", tile_);
   }
 
@@ -649,6 +727,7 @@ class FlowTile : public tessera::Tile {
   Values values_;
   int tile_ = -1;
   bool invert_ = false, battery_invert_ = false;
+  Colors colors_;
 };
 
 // ---- The card ------------------------------------------------------------------------------------------------------
@@ -677,6 +756,8 @@ class DetailsCard : public tessera::Card {
     values_ = plugin_->card_values;
     invert_ = plugin_->card_invert;
     battery_invert_ = plugin_->card_battery_invert;
+    colors_ = plugin_->card_colors;
+    use_colors(colors_);
     const bool large = ui::large();
     line_w_ = std::max(2, ui::px(large ? 3 : 2));
     ring_w_ = std::max(2, ui::px(large ? 4 : 3));
@@ -727,6 +808,7 @@ class DetailsCard : public tessera::Card {
   }
 
   void on_tick(uint32_t) override {
+    use_colors(colors_);
     const Reading r = EnergyFlow::read(values_, invert_, battery_invert_);
     ui::set_text(note_, r.note ? plugin_->text(r.note) : "");
     paint_diagram(r);
@@ -961,6 +1043,7 @@ class DetailsCard : public tessera::Card {
   int dot_ = 0, label_h_ = 0, value_h_ = 0, upper_y_ = 0, lower_y_ = 0, rows_shown_ = -1;
   bool show_extra_ = true;
   bool invert_ = false, battery_invert_ = false;
+  Colors colors_;
   Values values_;
   Node nodes_[3];
   lv_obj_t *lines_[LINES]{}, *dots_[DOTS]{};

@@ -34,6 +34,17 @@ struct Reading {
   float grid_in = NAN, grid_out = NAN;  // with `split`: what comes from and goes to the grid, both >= 0
 };
 
+// The colours a tile gives the sun, power from and to the grid, and the battery: one of the four colours of the
+// Tessera mark each, chosen in the tile's settings.
+struct Colors {
+  theme::Role solar = theme::MARK_AMBER;
+  theme::Role import = theme::MARK_BLUE;
+  theme::Role export_ = theme::MARK_GREEN;
+  theme::Role battery = theme::MARK_GREEN;
+  // From the tile's options; a choice not made (or unknown) keeps its default.
+  static Colors from(JsonObjectConst options);
+};
+
 // The plugin: a tile ("flow") and a card ("details").
 class EnergyFlow : public Component, public tessera::Plugin {
  public:
@@ -54,6 +65,7 @@ class EnergyFlow : public Component, public tessera::Plugin {
   mutable Values card_values;
   mutable bool card_invert = false;
   mutable bool card_battery_invert = false;
+  mutable Colors card_colors;
 };
 
 }  // namespace esphome::energy_flow

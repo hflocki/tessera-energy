@@ -22,6 +22,11 @@ tiles:
     options: { grid_import: sensor.grid_import, grid_export: sensor.grid_export, pv: sensor.pv_power }
     sizes: [3x2, 2x1]
   - tile: flow
+    name: Own colours
+    options: { grid: sensor.grid_power, pv: sensor.pv_power, battery: sensor.battery_power,
+               battery_soc: sensor.battery_soc, color_solar: purple, color_export: blue, color_battery: amber }
+    sizes: [4x1]
+  - tile: flow
     name: Grid only
     options: { grid: sensor.grid_power_kw }
     sizes: [2x1, 1x1]

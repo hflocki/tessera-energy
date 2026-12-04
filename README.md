@@ -3,10 +3,12 @@
 Electricity at home with solar panels on one tile, in the spirit of Home Assistant's energy dashboard.
 
 **The tile** shows the sun, the house and the grid side by side: what the panels make now, what the house uses, and
-what comes from the grid or goes back to it. Arrows show where the power flows; a circle takes its colour while power
-flows there (amber for the sun, blue for power from the grid, green for power to it). Under them, when there is room:
+what comes from the grid or goes back to it, each as an icon over its value in the middle of its column. Arrows between
+them show where the power flows; an icon takes its colour while power flows there (amber for the sun, blue for power
+from the grid, green for power to it; each can be changed in the tile's settings) and stays grey otherwise. Under them, when there is room:
 
-- a bar of the house's use, amber as far as the sun covers it, blue for the rest ("Solar covers 46 %");
+- a thin bar of the house's use, amber as far as the sun covers it, blue for the rest, with one caption
+  ("Solar covers 46 %");
 - the day so far ("Today: solar 3.4 kWh · from the grid 5.2 kWh");
 - what the panels made against today's forecast, as a bar.
 
@@ -33,6 +35,8 @@ a row of its own (grid, solar, house, coverage, solar today, forecast with how m
    - **Battery power**: the battery's power now in W or kW, positive while it discharges, negative while it charges.
      Turn on **Invert the battery** if your sensor counts charging as positive.
    - **Battery charge**: the battery's state of charge in %.
+   - **Solar colour**, **Grid import colour**, **Grid export colour**, **Battery colour**: green, amber, blue or
+     purple each. Without a choice: amber for solar, blue for import, green for export and the battery.
 
    Leave empty what you do not have. Another choice needs no new build: the tile shows it at once.
 

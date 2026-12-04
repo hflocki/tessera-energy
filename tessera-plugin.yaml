@@ -1,7 +1,7 @@
 # Electricity at home with solar: what the solar panels make, what the house uses, what comes from the grid or goes
 # back to it, and the day so far. Every field is explained in docs/MANIFEST.md of tessera-plugins.
 id: energy_flow
-version: 2.4.1
+version: 2.5.0
 # 0.9: Tone, ui::set_fill and one-line labels; 0.10: ui::text; 0.15: a tile's options of kind entity.
 api: "0.26"
 icon: solar-power
@@ -19,7 +19,7 @@ tiles:
     name: tile_name
     icon: solar-power
     sizes: { min: 1x1, max: 6x4 }
-    # Three circles with icons, six labels, two arrows, the battery line, the share bar and a line of the day.
+    # Up to four icons with their values and names, two arrows, the battery line, the share bar and a line of the day.
     memory: 1500
     example: tile_example
     # The sensors, chosen per tile: the grid's power is the one that matters, every other may stay empty. The app
@@ -49,6 +49,14 @@ tiles:
       - { id: battery_soc, kind: entity, domains: [sensor], attributes: [unit_of_measurement], label: opt_battery_soc,
           hint: opt_battery_soc_hint }
       - { id: today, kind: toggle, default: true, label: today, hint: today_hint }
+      - { id: color_solar, kind: choice, default: amber, label: color_solar, hint: color_solar_hint,
+          choices: [{ value: green, label: c_green }, { value: amber, label: c_amber }, { value: blue, label: c_blue }, { value: purple, label: c_purple }] }
+      - { id: color_import, kind: choice, default: blue, label: color_import, hint: color_import_hint,
+          choices: [{ value: green, label: c_green }, { value: amber, label: c_amber }, { value: blue, label: c_blue }, { value: purple, label: c_purple }] }
+      - { id: color_export, kind: choice, default: green, label: color_export, hint: color_export_hint,
+          choices: [{ value: green, label: c_green }, { value: amber, label: c_amber }, { value: blue, label: c_blue }, { value: purple, label: c_purple }] }
+      - { id: color_battery, kind: choice, default: green, label: color_battery, hint: color_battery_hint,
+          choices: [{ value: green, label: c_green }, { value: amber, label: c_amber }, { value: blue, label: c_blue }, { value: purple, label: c_purple }] }
 
 cards:
   # A tap on the tile: the same, large, with the day so far.

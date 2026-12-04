@@ -69,6 +69,18 @@
     "opt_grid_import": "Grid import",
     "opt_grid_import_hint": "Only if your meter has separate sensors: power from the grid now, in W or kW. Takes the place of Grid power; may stay empty.",
     "opt_grid_export": "Grid export",
-    "opt_grid_export_hint": "Only if your meter has separate sensors: power to the grid now, in W or kW. May stay empty."
+    "opt_grid_export_hint": "Only if your meter has separate sensors: power to the grid now, in W or kW. May stay empty.",
+    "color_solar": "Solar colour",
+    "color_solar_hint": "The sun's icon, arrow and bar while it gives.",
+    "color_import": "Grid import colour",
+    "color_import_hint": "The grid's icon, arrow and bar while power comes from it.",
+    "color_export": "Grid export colour",
+    "color_export_hint": "The grid's icon and arrow while power goes back to it.",
+    "color_battery": "Battery colour",
+    "color_battery_hint": "The battery's icon while it charges or discharges.",
+    "c_green": "Green",
+    "c_amber": "Amber",
+    "c_blue": "Blue",
+    "c_purple": "Purple"
   }
 }
